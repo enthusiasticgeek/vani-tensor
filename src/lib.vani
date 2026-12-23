@@ -42,7 +42,7 @@ fn tensor_size(shape: ref Vec<i64>) -> i64 {
 
 // Row-major (C-order) strides for a shape: stride[last] = 1, stride[d] =
 // stride[d+1] * shape[d+1]. WCET = 20 + ndim * ~10 cycles (two passes).
-#[bounded_stack(bytes = 128)]
+#[bounded_stack(bytes=160)]
 fn tensor_strides(shape: ref Vec<i64>) -> Vec<i64> {
     let ndim: i64 = len(shape) as i64;
     let strides: Vec<i64> = vec();
@@ -76,7 +76,7 @@ fn tensor_flat_index(idx: ref Vec<i64>, strides: ref Vec<i64>) -> i64 {
 // Flat offset -> multi-index, given shape. Inverse of tensor_flat_index
 // composed with tensor_strides. WCET: call tensor_strides (O(ndim)) +
 // an O(ndim) loop -- O(ndim).
-#[bounded_stack(bytes = 296)]
+#[bounded_stack(bytes=328)]
 fn tensor_unflatten_index(flat: i64, shape: ref Vec<i64>) -> Vec<i64> {
     let strides: Vec<i64> = tensor_strides(shape);
     let ndim: i64 = len(shape) as i64;
@@ -156,7 +156,7 @@ fn tensor_full(shape: ref Vec<i64>, value: f64) -> Vec<f64> {
 }
 
 // Deep copy of a tensor's flat data. WCET = 20 + n * ~10 cycles.
-#[bounded_stack(bytes = 112)]
+#[bounded_stack(bytes=144)]
 fn tensor_copy(data: ref Vec<f64>) -> Vec<f64> {
     let n: i64 = len(data) as i64;
     let out: Vec<f64> = vec();
@@ -172,7 +172,7 @@ fn tensor_copy(data: ref Vec<f64>) -> Vec<f64> {
 
 // Read the element at multi-index idx. WCET: tensor_strides (O(ndim)) +
 // tensor_flat_index (O(ndim)) -- O(ndim).
-#[bounded_stack(bytes = 224)]
+#[bounded_stack(bytes=256)]
 fn tensor_get(data: ref Vec<f64>, idx: ref Vec<i64>, shape: ref Vec<i64>) -> f64 {
     let strides: Vec<i64> = tensor_strides(shape);
     let flat: i64 = tensor_flat_index(idx, ref strides);
@@ -183,7 +183,7 @@ fn tensor_get(data: ref Vec<f64>, idx: ref Vec<i64>, shape: ref Vec<i64>) -> f64
 // Note: data must be a mut ref parameter; pass it directly to set (no extra
 // mut ref), matching vani-matrix's mat_set convention. WCET: same shape
 // as tensor_get -- O(ndim).
-#[bounded_stack(bytes = 232)]
+#[bounded_stack(bytes=264)]
 fn tensor_set(data: mut ref Vec<f64>, idx: ref Vec<i64>, shape: ref Vec<i64>, v: f64) -> i64 {
     let strides: Vec<i64> = tensor_strides(shape);
     let flat: i64 = tensor_flat_index(idx, ref strides);
@@ -198,7 +198,7 @@ fn tensor_set(data: mut ref Vec<f64>, idx: ref Vec<i64>, shape: ref Vec<i64>, v:
 // new_shape having equal tensor_size; this is not checked at runtime, same
 // as vani-matrix trusting caller-supplied dimensions everywhere. WCET:
 // call tensor_copy -- O(n).
-#[bounded_stack(bytes = 192)]
+#[bounded_stack(bytes=224)]
 fn tensor_reshape(data: ref Vec<f64>, old_shape: ref Vec<i64>, new_shape: ref Vec<i64>) -> Vec<f64> {
     return tensor_copy(data);
 }
@@ -207,7 +207,7 @@ fn tensor_reshape(data: ref Vec<f64>, old_shape: ref Vec<i64>, new_shape: ref Ve
 
 // Elementwise sum: out[i] = a[i] + b[i]. Same length assumed. WCET =
 // 20 + n * ~10 cycles.
-#[bounded_stack(bytes = 120)]
+#[bounded_stack(bytes=152)]
 fn tensor_add(a: ref Vec<f64>, b: ref Vec<f64>) -> Vec<f64> {
     let n: i64 = len(a) as i64;
     let out: Vec<f64> = vec();
@@ -221,7 +221,7 @@ fn tensor_add(a: ref Vec<f64>, b: ref Vec<f64>) -> Vec<f64> {
 
 // Elementwise difference: out[i] = a[i] - b[i]. Same length assumed.
 // WCET = 20 + n * ~10 cycles.
-#[bounded_stack(bytes = 120)]
+#[bounded_stack(bytes=152)]
 fn tensor_sub(a: ref Vec<f64>, b: ref Vec<f64>) -> Vec<f64> {
     let n: i64 = len(a) as i64;
     let out: Vec<f64> = vec();
@@ -235,7 +235,7 @@ fn tensor_sub(a: ref Vec<f64>, b: ref Vec<f64>) -> Vec<f64> {
 
 // Elementwise (Hadamard) product: out[i] = a[i] * b[i]. Same length assumed.
 // WCET = 20 + n * ~10 cycles.
-#[bounded_stack(bytes = 120)]
+#[bounded_stack(bytes=152)]
 fn tensor_mul(a: ref Vec<f64>, b: ref Vec<f64>) -> Vec<f64> {
     let n: i64 = len(a) as i64;
     let out: Vec<f64> = vec();
@@ -248,7 +248,7 @@ fn tensor_mul(a: ref Vec<f64>, b: ref Vec<f64>) -> Vec<f64> {
 }
 
 // Scalar multiply: out[i] = a[i] * s. WCET = 20 + n * ~10 cycles.
-#[bounded_stack(bytes = 120)]
+#[bounded_stack(bytes=152)]
 fn tensor_scale(a: ref Vec<f64>, s: f64) -> Vec<f64> {
     let n: i64 = len(a) as i64;
     let out: Vec<f64> = vec();
@@ -265,7 +265,7 @@ fn tensor_scale(a: ref Vec<f64>, s: f64) -> Vec<f64> {
 // function pointer -- wrap it in a one-line named fn first), same
 // convention as vani-calculus's single-variable functions. WCET =
 // 20 + n * (indirect call + a few ops).
-#[bounded_stack(bytes = 128)]
+#[bounded_stack(bytes=152)]
 fn tensor_map(a: ref Vec<f64>, f: fn(f64) -> f64) -> Vec<f64> {
     let n: i64 = len(a) as i64;
     let out: Vec<f64> = vec();
@@ -362,7 +362,7 @@ fn tensor_broadcast_add_last_axis(a: ref Vec<f64>, shape: ref Vec<i64>, b: ref V
 // this library's "no hidden metadata" convention). WCET: the odometer
 // loop visits each of the n output elements once, with an O(ndim) inner
 // counter-increment per element -- O(n*ndim).
-#[bounded_stack(bytes = 450)]
+#[bounded_stack(bytes=482)]
 fn tensor_permute(data: ref Vec<f64>, shape: ref Vec<i64>, perm: ref Vec<i64>) -> Vec<f64> {
     let ndim: i64 = len(shape) as i64;
     let orig_strides: Vec<i64> = tensor_strides(shape);
@@ -430,7 +430,7 @@ fn tensor_permute(data: ref Vec<f64>, shape: ref Vec<i64>, perm: ref Vec<i64>) -
 // no new loop needed, and it inherits mat_mul_rect's tested correctness.
 // WCET: mat_mul_rect's standard triple-nested-loop matmul -- O(outer_a *
 // k_dim * inner_b).
-#[bounded_stack(bytes = 424)]
+#[bounded_stack(bytes=456)]
 fn tensor_contract_last_first(a: ref Vec<f64>, a_shape: ref Vec<i64>, b: ref Vec<f64>, b_shape: ref Vec<i64>) -> Vec<f64> {
     let ra: i64 = len(a_shape) as i64;
     let k_dim: i64 = a_shape[ra - 1];
